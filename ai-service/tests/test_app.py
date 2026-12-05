@@ -612,12 +612,13 @@ def test_live_routes_invoke_chroma_and_inject_context(client, monkeypatch, endpo
         "recommendations": ["Rec 1"]
     }),
 ])
-def test_all_four_routes_work_with_real_app_and_real_chroma_query(client, monkeypatch, endpoint, payload_key, groq_module, groq_payload):
+def test_all_four_routes_component_contract_with_mocked_store(client, monkeypatch, endpoint, payload_key, groq_module, groq_payload):
     """
-    Exercise all 4 live routes through real app.get_chroma(), real app.get_cache_service(),
-    real retrieve_rag_context(), and real ChromaClient.query(question, top_k=..., max_distance=...)
-    (mocking only collection.query, model.encode, and Groq).
-    Proves zero contract mismatch across routes -> rag_service -> ChromaClient -> schemas.
+    Component integration test: exercise all 4 live routes through app.get_chroma(),
+    app.get_cache_service(), retrieve_rag_context(), and ChromaClient.query()
+    with mocked collection.query(), model.encode(), and Groq client.
+    Verifies route -> rag_service -> ChromaClient -> schemas contract without
+    hitting a live Chroma database, embedding model, or Groq API.
     """
     from app import get_chroma
     chroma = get_chroma()
@@ -670,3 +671,25 @@ def test_all_four_routes_work_with_real_app_and_real_chroma_query(client, monkey
     assert body.get("disclaimer")
     sent_prompt = mock_groq.call_args[0][0][-1]["content"]
     assert "Verifiable parental consent before processing data of a child." in sent_prompt
+
+
+@pytest.mark.parametrize("endpoint,payload_key,route_module", [
+    ("/describe", "input_text", "routes.describe"),
+    ("/categorise", "text", "routes.categorise"),
+    ("/recommend", "input_text", "routes.recommend"),
+    ("/generate-report", "input_text", "routes.generate_report"),
+])
+def test_all_four_routes_strict_grounding_422_includes_disclaimer(client, monkeypatch, endpoint, payload_key, route_module):
+    """When REQUIRE_GROUNDING=true and retrieval returns no context, all 4 routes return 422 with disclaimer."""
+    from app import get_chroma
+    chroma = get_chroma()
+    monkeypatch.setattr(chroma, "_available", False)
+    monkeypatch.setattr(chroma, "get_corpus_version", lambda: "empty_strict")
+    monkeypatch.setattr(f"{route_module}.REQUIRE_GROUNDING", True)
+
+    resp = client.post(endpoint, json={payload_key: f"Strict grounding check for {endpoint}"})
+    assert resp.status_code == 422
+    body = resp.json
+    assert body["grounded"] is False
+    assert body["citations"] == []
+    assert isinstance(body.get("disclaimer"), str) and len(body["disclaimer"]) > 0

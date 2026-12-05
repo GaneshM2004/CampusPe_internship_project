@@ -28,7 +28,7 @@ def format_validation_error(e: ValidationError) -> dict:
 # ── Shared Models ────────────────────────────────────────────────────────────
 
 class CitationItem(BaseModel):
-    """Represents an authoritative source chunk retrieved from ChromaDB."""
+    """Represents a source chunk retrieved from local ChromaDB (source provenance unverified)."""
     model_config = ConfigDict(extra="ignore")
 
     doc_id: str

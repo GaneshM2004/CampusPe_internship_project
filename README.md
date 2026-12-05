@@ -80,7 +80,7 @@ React (Vite, port 5173)         Spring Boot 3.2.4 (Java 17, port 8080)       Fla
    - **ChromaDB Vector Retrieval**: Embeds text using `all-MiniLM-L6-v2` and queries the local ChromaDB vector store with cosine distance ranking and a configurable relevance threshold (`CHROMA_MAX_DISTANCE`, default `0.7`).
    - **Prompt Injection**: Injects retrieved source context passages and chunk IDs into prompt templates (retrieved from locally stored, unverified files; not guaranteed legally authoritative).
    - **Groq LLM Execution**: Calls `llama-3.3-70b-versatile` with low temperature ($0.1$ to $0.3$).
-   - **Response Validation**: Enforces Pydantic response models and attaches verified chunk citations with page numbers.
+   - **Response Validation**: Enforces Pydantic response models and attaches chunk-ID citations with page numbers from local metadata (sources remain `unverified_local_file`).
    - **Cache Write**: Stores the validated response in Redis with TTL ($3600$s).
 5. **Enrichment & Dashboard Display**: `AsyncEnricher` updates the database record with the generated description and transitions status to `COMPLETED`. The React UI displays the record with an informational AI disclaimer badge.
 
@@ -313,7 +313,7 @@ python benchmarks/eval_grounded.py
 - **Methodology**: Evaluates 5 reviewed compliance scenarios (4 in-corpus DPDP queries + 1 out-of-corpus negative control) against a locally ingested ChromaDB collection using a `0.7` cosine distance threshold (`CHROMA_MAX_DISTANCE`).
 - **Measured Result (local 232-chunk collection)**:
   - Retrieval Coverage: **80.0%** (4/5 queries retrieved candidate passages; TC-005 out-of-corpus returned ungrounded fallback as expected)
-  - Citation Verification: **12/12 citations verified** against active chunk IDs in ChromaDB
+  - Chunk-ID Match Rate: **12/12 returned chunk IDs** matched local ChromaDB metadata (sources remain `unverified_local_file`)
   - Invalid Citation Rate: **0.0%**
 - **Notice**: "Retrieval coverage" measures candidate vector matching against the local corpus. Citation-ID verification confirms chunk metadata provenance, **not** legal accuracy or correctness of generated advice.
 

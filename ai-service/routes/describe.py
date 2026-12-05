@@ -67,7 +67,8 @@ def describe():
         return jsonify({
             "error": "Insufficient source context in knowledge base to generate grounded output",
             "grounded": False,
-            "citations": []
+            "citations": [],
+            "disclaimer": disclaimer
         }), 422
 
     # 4. Format Prompt with Context
