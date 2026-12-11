@@ -225,8 +225,8 @@ Docker Compose starts **PostgreSQL 16, Redis 7, the Flask AI microservice, and t
 # 1. Create and populate .env
 cp .env.example .env
 
-# 2. Build and start containers
-docker-compose up --build
+# 2. Build and start containers (requires GROQ_API_KEY, JWT_SECRET, and DB_PASSWORD in .env)
+docker compose up --build
 
 # 3. Access endpoints:
 #   Backend:    http://localhost:8080
@@ -260,8 +260,8 @@ python -m pytest ai-service\tests -v
 **Note:** The test count is reported by pytest at runtime. Run the command on your local clone; do not rely on a hardcoded number in this document.
 
 Test suite covers:
-- RAG retrieval, context injection, and page-aware citation validation.
-- PDF discovery, manifest hash verification, section extraction, and image-only PDF detection.
+- RAG retrieval, context injection, and page-aware chunk-ID citation matching.
+- PDF discovery, manifest hash checking, section extraction, and image-only PDF detection.
 - Error handling for encrypted, corrupt, and empty PDFs.
 - Idempotent ingestion and stale chunk deletion logic.
 - Cache key invalidation upon manifest, corpus hash, prompt, or RAG parameter changes.
@@ -315,7 +315,7 @@ python benchmarks/eval_grounded.py
   - Retrieval Coverage: **80.0%** (4/5 queries retrieved candidate passages; TC-005 out-of-corpus returned ungrounded fallback as expected)
   - Chunk-ID Match Rate: **12/12 returned chunk IDs** matched local ChromaDB metadata (sources remain `unverified_local_file`)
   - Invalid Citation Rate: **0.0%**
-- **Notice**: "Retrieval coverage" measures candidate vector matching against the local corpus. Citation-ID verification confirms chunk metadata provenance, **not** legal accuracy or correctness of generated advice.
+- **Notice**: "Retrieval coverage" measures candidate vector matching against the local corpus. Chunk-ID matching confirms returned IDs exist in local ChromaDB metadata, **not** document authority, legal accuracy, or correctness of generated advice.
 
 ### 3. Application Cold Start Measurement
 
@@ -330,16 +330,16 @@ python benchmarks/measure_setup.py
 ## Project Structure
 
 ```
-dpdp_Gravity/
+CampusPe_internship_project/
 ├── ai-service/
 │   ├── app.py                     # Flask application factory
 │   ├── schemas.py                 # Pydantic v2 request/response schemas with page/hash fields
 │   ├── ingest_documents.py        # PDF & document extraction engine with idempotent upsert
 │   ├── requirements.txt           # Python dependencies (pydantic, pypdf, chromadb, etc.)
 │   ├── documents/
-│   │   ├── corpus_manifest.json   # Ingested PDF corpus manifest and checksums
-│   │   ├── DPDP_ACT_2023.pdf      # 2023 Act Gazette publication (21 pages, 115 chunks)
-│   │   ├── DPDP_Rules_2025_English_only.pdf # 2025 Rules Gazette notification (18 pages, 117 chunks)
+│   │   ├── corpus_manifest.json   # Local PDF corpus manifest and checksums (unverified provenance)
+│   │   ├── DPDP_ACT_2023.pdf      # Local DPDP Act 2023 PDF copy (unverified_local_file; 21 pages)
+│   │   ├── DPDP_Rules_2025_English_only.pdf # Local DPDP Rules 2025 PDF copy (unverified_local_file; 18 pages)
 │   │   └── README.md              # Document ingestion and provenance guide
 │   ├── chroma_data/               # Local persistent ChromaDB vector storage (gitignored; run ingest_documents.py)
 │   ├── prompts/                   # Prompt templates ({user_input} + {context_block})

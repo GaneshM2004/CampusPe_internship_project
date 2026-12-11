@@ -5,7 +5,7 @@ Your task is to analyze a raw description of a business process or data incident
 RULES:
 1. Provide exactly 3 recommendations.
 2. Maintain a professional, objective, and legal-adjacent tone.
-3. Ground your recommendations in any authoritative DPDP Act context provided below.
+3. Ground your recommendations in any retrieved source context provided below (if present); do not treat local files as legally authoritative.
 4. Each recommendation must include an "action_type" (e.g., Technical, Policy, Legal, Incident Response).
 5. Each recommendation must include a "description" (1-2 sentences explaining what to do).
 6. Each recommendation must include a "priority" strictly chosen from: "High", "Medium", or "Low".
