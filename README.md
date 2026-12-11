@@ -88,30 +88,21 @@ React (Vite, port 5173)         Spring Boot 3.2.4 (Java 17, port 8080)       Fla
 
 ## Knowledge Base & Document Ingestion
 
-> **Fresh Clone Notice:** `ai-service/chroma_data/` is gitignored and **not bundled** in the repository. A fresh clone has an empty vector store. You **must** run document ingestion before grounded RAG retrieval will return citations.
+> **Fresh Clone Notice:** `ai-service/chroma_data/` is gitignored and **not bundled** in the repository. The repository does not include legal source documents. Add documents you are authorized to use to `ai-service/documents/`, then run ingestion before RAG retrieval can return citations.
 
-When ingested locally from the two Gazette PDF publications located in `ai-service/documents/` (currently tracked in Git; verify redistribution/licensing before publishing):
+The project supports PDF, TXT, and Markdown inputs. Add your own source files to `ai-service/documents/`; for PDFs and text documents not already listed in `corpus_manifest.json`, ingestion derives a document ID and title from the filename. Add manifest metadata when you need a descriptive title or source provenance recorded with the chunks.
 
-1. **`DPDP_ACT_2023.pdf`** (The Digital Personal Data Protection Act, 2023 — Act No. 22 of 2023):
-   - 21 pages, 63,482 characters (measured **115 chunks** in local ingestion)
-   - Covers Chapters I–IX (Sections 1–44) and the Penalties Schedule.
-2. **`DPDP_Rules_2025_English_only.pdf`** (Digital Personal Data Protection Rules, 2025 — G.S.R. 846(E)):
-   - 18 pages, 63,100 characters (measured **117 chunks** in local ingestion)
-   - Covers Rules 1–23 and First/Second Schedules.
-
-Metadata and verification status are recorded in [`ai-service/documents/corpus_manifest.json`](ai-service/documents/corpus_manifest.json).
-
-> **Provenance Notice:** Ingestion does not prove legal authenticity. Local PDFs are registered with `source_authority_status: "unverified_local_file"` until official publication URLs (such as `egazette.gov.in`) are independently confirmed.
+> **Provenance Notice:** Ingestion, retrieval, and chunk-ID citation matching do not prove a document's authenticity or legal accuracy. Verify sources independently and keep provenance marked unverified unless confirmed.
 
 ### Ingestion Instructions
 
-#### Ingesting PDF Files
-PDF extraction requires `pypdf`:
+#### Ingesting Your Documents
+Place source files you are authorized to use in `ai-service/documents/`. PDF extraction requires `pypdf`.
 ```bash
 cd ai-service
 python ingest_documents.py
 ```
-The PDF ingestion engine:
+The ingestion engine:
 - Extracts digital text page-by-page, preserving document page numbers ($1$-indexed).
 - Detects chapters, sections, and rule headings.
 - Strips repeated Gazette publication headers and footers without modifying clause text, punctuation, or statutory numbering.
@@ -119,12 +110,7 @@ The PDF ingestion engine:
 - Embeds using `sentence-transformers/all-MiniLM-L6-v2`.
 - Assigns deterministic chunk IDs: `{doc_id}_p{page_num}_c{chunk_index}`.
 
-#### Ingesting TXT / MD Files
-Plain text (`.txt`) and Markdown (`.md`) files placed in `ai-service/documents/` are chunked by paragraph and assigned page number $1$:
-```bash
-cd ai-service
-python ingest_documents.py
-```
+Plain text (`.txt`) and Markdown (`.md`) files are also supported and assigned page number 1.
 
 #### Verification Command
 Verify the total number of chunks stored in ChromaDB:
@@ -311,7 +297,7 @@ python benchmarks/eval_grounded.py
 ```
 
 - **Methodology**: Evaluates 5 reviewed compliance scenarios (4 in-corpus DPDP queries + 1 out-of-corpus negative control) against a locally ingested ChromaDB collection using a `0.7` cosine distance threshold (`CHROMA_MAX_DISTANCE`).
-- **Measured Result (local 232-chunk collection)**:
+- **Previously measured local result (not bundled or reproducible without the same source files)**:
   - Retrieval Coverage: **80.0%** (4/5 queries retrieved candidate passages; TC-005 out-of-corpus returned ungrounded fallback as expected)
   - Chunk-ID Match Rate: **12/12 returned chunk IDs** matched local ChromaDB metadata (sources remain `unverified_local_file`)
   - Invalid Citation Rate: **0.0%**
@@ -337,10 +323,9 @@ CampusPe_internship_project/
 │   ├── ingest_documents.py        # PDF & document extraction engine with idempotent upsert
 │   ├── requirements.txt           # Python dependencies (pydantic, pypdf, chromadb, etc.)
 │   ├── documents/
-│   │   ├── corpus_manifest.json   # Local PDF corpus manifest and checksums (unverified provenance)
-│   │   ├── DPDP_ACT_2023.pdf      # Local DPDP Act 2023 PDF copy (unverified_local_file; 21 pages)
-│   │   ├── DPDP_Rules_2025_English_only.pdf # Local DPDP Rules 2025 PDF copy (unverified_local_file; 18 pages)
-│   │   └── README.md              # Document ingestion and provenance guide
+│   │   ├── corpus_manifest.json   # Optional metadata manifest for user-supplied documents
+│   │   ├── README.md              # Document ingestion and provenance guide
+│   │   └── .gitkeep               # Documents are supplied by each user
 │   ├── chroma_data/               # Local persistent ChromaDB vector storage (gitignored; run ingest_documents.py)
 │   ├── prompts/                   # Prompt templates ({user_input} + {context_block})
 │   ├── routes/
